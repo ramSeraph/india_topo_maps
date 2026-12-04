@@ -86,7 +86,7 @@ def mapping(exact, width, height):
                             child_error[child_error<.02].max(initial=0))))
 
 
-def render(sid):
+def render(sid, *, raster_metadata=None):
     gdal.UseExceptions()
     gdal.SetCacheMax(80*1024**2)
     source_report = OUT/sid/'model.json'
@@ -205,6 +205,8 @@ def render(sid):
         ds.SetGeoTransform((west,RES,0,north,0,-RES))
         ds.SetProjection(crs.ExportToWkt())
         ds.SetMetadataItem('LONGITUDE_CORRECTION_ARCSECONDS','-216.18')
+        if raster_metadata:
+            ds.SetMetadata(raster_metadata)
         for i,color in enumerate([gdal.GCI_RedBand,gdal.GCI_GreenBand,gdal.GCI_BlueBand,gdal.GCI_AlphaBand],1):
             ds.GetRasterBand(i).SetColorInterpretation(color)
         for start in range(0,height,64):
