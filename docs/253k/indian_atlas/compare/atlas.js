@@ -4,7 +4,7 @@ window.sheetCompareSettings = {
     zoom: 6,
     nativeMaxZoom: 13,
     tileUrl: 'https://indianopenmaps.com/soi/253k/indian-atlas/{z}/{x}/{y}.webp',
-    attribution: 'Survey of India. Scans by ' +
+    attribution: 'East India Company / Survey of India. Library of Congress, Gotha, University of Vienna, and ' +
         makeLink('https://doi.org/10.5281/zenodo.19431985', 'John Brown') + ' (' +
         makeLink('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0') + ').',
     gridTitle: 'Sheet footprints',

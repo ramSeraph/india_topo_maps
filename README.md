@@ -4,17 +4,21 @@ Collection of topographic maps of India from various sources, organized by scale
 
 **Website**: [https://ramseraph.github.io/india_topo_maps/](https://ramseraph.github.io/india_topo_maps/)
 
-## 1:253k Scale - Indian Atlas
+## Indian Atlas (1827–1906, 1:253k) — East India Company / Survey of India
 
-  - **Source**: Survey of India
-  - **Coverage**: 308 historical editions across 121 sheet IDs
-  - **Mosaic**: Quarter sheets overlay full sheets. Later editions take precedence within each extent.
+The East India Company commissioned the Indian Atlas, and the Survey of India continued the series. Sheets were published from 1827 to 1906 at four miles to the inch (1:253,440). [Series history](https://zenodo.org/records/19431985)
+
+The collection contains 402 dated editions spanning 1827–1904 and six undated editions. [Originals manifest](https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-orig/253k-indian-atlas-orig-manifest.csv)
+
+The mosaic combines 261 editions across 121 sheet IDs. Seven full sheets and one NE quarter sheet fill gaps beneath the 253 primary editions.
+
   - [Demo/Compare](https://ramseraph.github.io/india_topo_maps/253k/indian_atlas/compare/)
   - [Browse Individual Sheets (STAC)](https://indianopenmaps.com/stac-viewer?collection=indian-atlas-253k)
   - [Original Scans](https://github.com/ramSeraph/india_topo_maps/releases/tag/253k-indian-atlas-orig)
   - [Georeferenced Sheets (GeoTIFFs)](https://github.com/ramSeraph/india_topo_maps/releases/tag/253k-indian-atlas-georef)
   - [PMTiles](https://github.com/ramSeraph/india_topo_maps/releases/tag/253k-indian-atlas-pmtiles)
   - [Mosaic Sheet Footprints (GeoJSON)](https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-pmtiles/bounds.geojson)
+  - Historical sheet indexes — [Auckland Libraries, Map 271](https://github.com/ramSeraph/india_topo_maps/releases/download/soi-ancillary/indian-atlas_index_auckland-map-271.jpg) · [Survey of India, July 1902](https://github.com/ramSeraph/india_topo_maps/releases/download/soi-ancillary/indian-atlas_index_1902.pdf)
   - [1902 Graticule Tables (PDF)](https://github.com/ramSeraph/india_topo_maps/releases/download/soi-ancillary/graticules_indian_atlas.pdf)
   - [Automatic Georeferencing and Projection Notes](253k/indian_atlas/)
 
