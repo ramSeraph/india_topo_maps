@@ -22,16 +22,12 @@ const gridStyle = new ol.style.Style({
     }),
 });
 
-function getMap(target, layers) {
+function getMap(target, view) {
     return new ol.Map({
         controls: [],
-        interactions: getInteractions(),
-        target: target,
-        view: new ol.View({
-            zoom: settings.zoom ?? 0,
-            maxZoom: settings.nativeMaxZoom ?? 14,
-            center: settings.center || [0, 0]
-        }),
+        interactions: getInteractions(false),
+        target,
+        view
     });
 }
 
@@ -184,8 +180,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     ol.proj.useGeographic();
 
-    var map1 = getMap('map1');
-    var map2 = getMap('map2');
+    const view = new ol.View({
+        zoom: settings.zoom ?? 0,
+        maxZoom: settings.nativeMaxZoom ?? 14,
+        center: settings.center || [0, 0]
+    });
+    var map1 = getMap('map1', view);
+    var map2 = getMap('map2', view);
 
     const soiLayer = getSOILayer();
     map1.addLayer(soiLayer);
@@ -215,48 +216,47 @@ document.addEventListener("DOMContentLoaded", () => {
     map1.addLayer(gridLayer1);
     map2.addLayer(gridLayer2);
 
-    function showPopup(map, e, pop, contentFn) {
-        var features = map.getFeaturesAtPixel(e.pixel);
-        features = features.filter((f) => f.get('id'));  // Changed from 'EVEREST_SH' to 'id'
-        const feature = features.length ? features[0] : undefined;
-        if (feature === undefined) {
-            pop.hide();
-            return;
-        }
-        console.log(feature.getGeometry().getExtent());
-        const html = settings.sheetPopup ? settings.sheetPopup(features) : contentFn(feature);
-        if (html === null) {
-            pop.hide();
-            return;
-        }
-        pop.show(e.coordinate, html);
-    }
-
-    function addPopup(layer, map) {
-      var popup = new ol.Overlay.Popup({
-        popupClass: "default", //"tooltips", "warning" "black" "default", "tips", "shadow",
+    const popup = new ol.Overlay.Popup({
+        popupClass: 'default',
         closeBox: true,
         positioning: 'center-left',
-        autoPan: {
-          animation: { duration: 250 }
-        }
-      });
-      map.addOverlay(popup);
-      map.on('click', function(e) {
-        if (!layer.getVisible()) {
+        autoPan: { animation: { duration: 250 } }
+    });
+    map2.addOverlay(popup);
+    gridLayer2.on('change:visible', () => {
+        const visible = gridLayer2.getVisible();
+        gridLayer1.setVisible(visible);
+        if (!visible) popup.hide();
+    });
+
+    // Older links stored two visibility flags from the mosaic map.
+    const flags = new URLSearchParams(window.location.search).get('l');
+    if (/^[01]{2}$/.test(flags)) {
+        soiLayer.setVisible(flags[0] === '1');
+        gridLayer2.setVisible(flags[1] === '1');
+    }
+    // All layers must exist before Link restores the view and visibility flags.
+    map2.addInteraction(new ol.interaction.Link());
+
+    // The swipe clips the layer canvases. The top map receives clicks on both sides.
+    map2.on('click', event => {
+        if (!gridLayer2.getVisible()) return;
+        const features = map2.getFeaturesAtPixel(event.pixel, {
+            layerFilter: layer => layer === gridLayer2
+        });
+        if (features.length && settings.sheetPopup) {
+            popup.show(event.coordinate, settings.sheetPopup(features));
             return;
         }
-        showPopup(map, e, popup, (f) => {
-            const sheetNoRaw = f.get('id');  // Changed from 'EVEREST_SH' to 'id'
-            const sheetNo = sheetNoRaw.replace(/_/g, '/');  // Convert underscores to slashes
-            return '<b text-align="center">' + sheetNo + '</b>';
-        });
-      });
-
-      return popup;
-    }
-
-    addPopup(gridLayer2, map2);
+        const id = features[0]?.get('id') ?? features[0]?.getId();
+        if (id == null) {
+            popup.hide();
+            return;
+        }
+        const label = document.createElement('b');
+        label.textContent = String(id).replace(/_/g, '/');
+        popup.show(event.coordinate, label);
+    });
 
     var swipe = new ol.control.SwipeMap({ right: true });
 
@@ -279,16 +279,6 @@ document.addEventListener("DOMContentLoaded", () => {
         noScroll: true,
         mouseover: true,
     });
-    layerSwitcher.on('layer:visible', (e) => {
-        // console.log('layer:visible', e);
-        const l = e.layer;
-        if (l.get('title') === GRID_LAYER_INDEX) {
-            gridLayer1.setVisible(l.getVisible());
-        }
-    });
-    // layerSwitcher.on('select', (e) => {
-    //    console.log(e);
-    // });
     map2.addControl(layerSwitcher);
 
     map2.addControl(new ol.control.FullScreen({ source: 'compare' }));

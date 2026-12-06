@@ -94,9 +94,9 @@ function removePinchRotate(interactions) {
     }
 }
 
-function getInteractions() {
+function getInteractions(includeLink = true) {
     let interactions = ol.interaction.defaults.defaults();
-    interactions.push(new ol.interaction.Link());
+    if (includeLink) interactions.push(new ol.interaction.Link());
     removePinchRotate(interactions);
     return interactions;
 }

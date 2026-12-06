@@ -17,9 +17,11 @@ window.sheetCompareSettings = {
         for (const f of features.sort((a, b) => b.get('draw_order') - a.get('draw_order'))) {
             const item = document.createElement('li');
             const link = document.createElement('a');
-            link.href = 'https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-georef/' +
+            link.href = f.get('url') || 'https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-georef/' +
                 encodeURIComponent(f.get('filename'));
-            link.textContent = f.get('archive_filename');
+            link.textContent = f.get('edition_id') || f.getId() || f.get('archive_filename');
+            const sheet = f.get('sheet');
+            if (sheet) item.append(`Sheet ${sheet} ${f.get('extent') || ''} · `);
             item.append(link);
             list.append(item);
         }
