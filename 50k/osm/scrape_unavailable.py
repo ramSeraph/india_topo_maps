@@ -26,6 +26,7 @@ import requests
 
 from pprint import pformat, pprint
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -49,8 +50,31 @@ logger = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT = (20, 120)
 MAX_NETWORK_ATTEMPTS = 5
+MAX_RELOGINS_PER_SHEET = 1
 RETRYABLE_HTTP_STATUS = {408, 429, 500, 502, 503, 504}
 
+
+class SessionExpired(RuntimeError):
+    """SOI returned the sign-in page during a sheet lookup."""
+
+
+def is_login_url(url):
+    return urlsplit(url or '').path.rsplit('/', 1)[-1].lower() == 'login.aspx'
+
+
+def parse_sheet_page(resp, sheet_no):
+    # SOI can redirect to Login.aspx or serve the login form with HTTP 200.
+    soup = BeautifulSoup(resp.text, 'html.parser')
+    if is_login_url(resp.url) or soup.find('form', action=is_login_url):
+        raise SessionExpired(f'SOI returned the login page for {sheet_no}')
+    return soup
+
+
+def discard_login(phone_num):
+    # soi_common imports this same Session in the login and CAPTCHA helpers.
+    session.cookies.clear()
+    saved = Path(data_dir) / 'cookies' / f'saved_cookies.{phone_num}.pkl'
+    saved.unlink(missing_ok=True)
 
 
 tried_users_file = data_dir + 'tried_users.txt'
@@ -132,7 +156,7 @@ def download_tile(sheet_no):
     url = base_url + 'FreeMapSpecification.aspx'
     resp = session.get(url, timeout=REQUEST_TIMEOUT)
     resp.raise_for_status()
-    soup = BeautifulSoup(resp.text, 'html.parser')
+    soup = parse_sheet_page(resp, sheet_no)
 
     form_data = get_form_data(soup)
     form_data.update(get_download_tile_form_data(soup, sheet_no, first_pass=True))
@@ -150,7 +174,7 @@ def download_tile(sheet_no):
     logger.debug(f'status_code = {resp.status_code} headers:\n{pformat(dict(resp.headers))}')
     resp.raise_for_status()
 
-    soup = BeautifulSoup(resp.text, 'html.parser')
+    soup = parse_sheet_page(resp, sheet_no)
     form_data = get_form_data(soup)
     form_data.update(get_download_tile_form_data(soup, sheet_no, first_pass=False))
     logger.debug(f'spec page form data second pass:\n{pformat(form_data)}')
@@ -158,10 +182,10 @@ def download_tile(sheet_no):
     logger.debug(f'status_code = {resp.status_code} headers:\n{pformat(dict(resp.headers))}')
     resp.raise_for_status()
 
-    if resp.headers['Content-Type'] != 'text/html; charset=utf-8':
+    if resp.content.startswith(b'%PDF-'):
         content = resp.content
     else:
-        soup = BeautifulSoup(resp.text, 'html.parser')
+        soup = parse_sheet_page(resp, sheet_no)
 
         captcha_failed = soup.find('span', { 'id': 'ContentPlaceHolder1_lblWrongCaptcha'})
         CAPTCHA_FAILED_MSG = 'Please enter valid captcha code'
@@ -187,12 +211,9 @@ def download_tile(sheet_no):
         else:
             with open('failed.html', 'w') as f:
                 f.write(resp.text)
-            logger.error(f'status_code = {resp.status_code} headers:\n{pformat(dict(resp.headers))}')
-            logger.error(resp.text)
             raise Exception(f'Expected pdf got html for {sheet_no}')
 
 
-    #TODO check if returned content is pdf or html?
     ensure_dir(file_to_write)
     logger.info(f'writing file {file_to_write}')
     with open(file_to_write, 'wb') as f:
@@ -291,7 +312,17 @@ def scrape(phone_num, password, otp_from_pb):
 
     done = 0
     for tile_info in tile_infos_to_download:
-        download_tile_wrap(tile_info)
+        for attempt in range(MAX_RELOGINS_PER_SHEET + 1):
+            try:
+                download_tile_wrap(tile_info)
+                break
+            except SessionExpired:
+                discard_login(phone_num)
+                if attempt == MAX_RELOGINS_PER_SHEET:
+                    raise
+                logger.warning('SOI requested login for %s. Signing in again and retrying this sheet.',
+                               tile_info['id'])
+                login_wrap(phone_num, password, otp_from_pb)
         done += 1
         logger.info(f'Done: {done}/{len(tile_infos_to_download)}')
 

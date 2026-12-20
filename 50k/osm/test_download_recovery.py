@@ -1,4 +1,5 @@
 import importlib.util
+from contextlib import chdir
 from pathlib import Path
 import tempfile
 import unittest
@@ -20,11 +21,106 @@ def response(body, content_type='text/html; charset=utf-8'):
     return result
 
 
+def form(token):
+    return response(f'<form id="masterform"><input type="hidden" name="__VIEWSTATE" value="{token}"></form>')
+
+
+class SessionRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(chdir(directory))
+        Path('data/cookies').mkdir(parents=True)
+        Path('data/index_50k.geojson').write_text('{"features":[{"properties":{"id":"53N_9"}}]}')
+        self.saved = Path('data/cookies/saved_cookies.test.pkl')
+        self.other = Path('data/cookies/saved_cookies.other.pkl')
+        self.other.write_bytes(b'other')
+        self.output = Path('data/raw/53N_9.pdf')
+        self.client = self.enterContext(patch.object(scraper, 'session'))
+        self.client.cookies = requests.cookies.RequestsCookieJar()
+        self.login = self.enterContext(patch.object(scraper, 'login_wrap', side_effect=self.sign_in))
+        self.enterContext(patch.object(scraper, 'get_captcha_from_page', return_value='ABCDEF'))
+
+    def sign_in(self, phone_num, password, otp_from_pb):
+        self.assertFalse(self.client.cookies)
+        self.assertFalse(self.saved.exists())
+        self.assertEqual(self.other.read_bytes(), b'other')
+        self.client.cookies.set('session', 'active')
+        self.saved.write_bytes(b'saved')
+
+    def test_login_form_instead_of_pdf_restarts_only_current_sheet(self):
+        self.client.get.side_effect = [form('first'), form('old'), form('new')]
+        self.client.post.side_effect = [
+            form('first-confirm'), response('%PDF-first', 'application/pdf'),
+            form('old-confirm'), response('<form action="./Login.aspx" id="masterform"></form>', 'text/html'),
+            form('new-confirm'), response('%PDF-new', 'application/octet-stream'),
+        ]
+        with patch.object(scraper, 'get_tile_infos', return_value=[{'id': '62B_1'}, {'id': '53N_9'}]):
+            scraper.scrape('test', 'password', True)
+        self.assertEqual(self.login.call_args_list, [call('test', 'password', True)] * 2)
+        posts = [c.kwargs['data'] for c in self.client.post.call_args_list]
+        self.assertEqual([data['ctl00$ContentPlaceHolder1$txtSheetNumber'] for data in posts],
+                         ['62B/1'] * 2 + ['53N/9'] * 4)
+        self.assertEqual(posts[-1]['__VIEWSTATE'], 'new-confirm')
+        self.assertEqual(self.output.read_bytes(), b'%PDF-new')
+        self.assertTrue(self.saved.exists())
+        self.assertFalse(Path('failed.html').exists())
+
+    def test_login_redirect_at_start_or_first_post(self):
+        for stage in ('get', 'post'):
+            with self.subTest(stage=stage):
+                self.client.reset_mock()
+                login_page = response('Sign in')
+                login_page.url = scraper.base_url + 'Login.aspx?ReturnUrl=%2FFreeMapSpecification.aspx'
+                self.client.get.return_value = login_page if stage == 'get' else form('first')
+                self.client.post.return_value = login_page
+                with self.assertRaises(scraper.SessionExpired):
+                    scraper.download_tile('53N_9')
+                self.assertEqual(self.client.post.call_count, int(stage == 'post'))
+
+    def test_second_login_page_stops_and_discards_invalid_cookies(self):
+        self.client.get.return_value = response('<form action="/Login.aspx"></form>')
+        with self.assertRaisesRegex(scraper.SessionExpired, '53N_9'):
+            scraper.scrape('test', 'password', False)
+        self.assertEqual(self.login.call_count, 2)
+        self.assertEqual(self.client.get.call_count, 2)
+        self.assertFalse(self.client.cookies)
+        self.assertFalse(self.saved.exists())
+        self.assertEqual(self.other.read_bytes(), b'other')
+        self.assertFalse(self.output.exists())
+        self.assertFalse(Path(str(self.output) + '.unavailable').exists())
+
+    def test_failed_reauthentication_propagates_without_more_attempts(self):
+        self.client.get.return_value = response('<form action="./Login.aspx"></form>')
+        self.login.side_effect = [None, RuntimeError('login failed')]
+        with self.assertRaisesRegex(RuntimeError, 'login failed'):
+            scraper.scrape('test', 'password', True)
+        self.assertEqual(self.login.call_count, 2)
+        self.client.get.assert_called_once()
+
+    def test_unrecognized_html_is_not_saved_as_a_pdf_or_retried(self):
+        self.client.get.return_value = form('start')
+        self.client.post.side_effect = [form('confirm'), response('<html>Maintenance</html>', 'text/html')]
+        with self.assertRaisesRegex(Exception, 'Expected pdf got html'):
+            scraper.scrape('test', 'password', False)
+        self.login.assert_called_once()
+        self.assertFalse(self.output.exists())
+
+    def test_login_link_on_unavailable_page_does_not_trigger_login(self):
+        self.client.get.return_value = form('start')
+        self.client.post.side_effect = [
+            form('confirm'),
+            response('<a href="Login.aspx">Sign in</a>'
+                     '<span id="ContentPlaceHolder1_lblSheetNotExist">Sheet Number is not available.</span>'),
+        ]
+        scraper.scrape('test', 'password', False)
+        self.login.assert_called_once()
+        self.assertTrue(Path(str(self.output) + '.unavailable').exists())
+
+
 class RecoveryTests(unittest.TestCase):
     def test_failed_post_restarts_with_fresh_form_and_captcha(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / '52G_7.pdf'
-            form = lambda token: response(f'<form id="masterform"><input type="hidden" name="__VIEWSTATE" value="{token}"></form>')
             client = Mock()
             client.get.side_effect = [form('old'), form('new')]
             client.post.side_effect = [form('captcha-old'), requests.exceptions.ProxyError(),
