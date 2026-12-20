@@ -66,12 +66,14 @@ The mosaic combines 261 editions across 121 sheet IDs. Seven full sheets and one
   - [Sheet Listing](https://ramseraph.github.io/india_topo_maps/5k/cmpdi/sheets)
   - [Original Sheets (PDFs)](https://github.com/ramSeraph/india_topo_maps/releases/tag/5k-cmpdi-orig)
   - [Replacement symbol fonts and reconstruction notes](5k/cmpdi/fonts/)
-  - **Note**: Raw PDF files only, no georeferenced data or PMTiles available
+  - [Masked GeoTIFF release](https://github.com/ramSeraph/india_topo_maps/releases/tag/5k-cmpdi-georef) · [Browse the 1,430 sheets in STAC](https://indianopenmaps.com/stac-viewer?collection=india-topo-5k-cmpdi)
+  - [Raster map](https://indianopenmaps.com/soi/5k/cmpdi/rasterview) · [Two-part PMTiles release](https://github.com/ramSeraph/india_topo_maps/releases/tag/5k-cmpdi-pmtiles)
+  - [Coalfield boundaries](https://github.com/ramSeraph/india_topo_maps/releases/download/soi-ancillary/CMPDI-coalfields.geojson) · [Clipped sheet footprints](https://github.com/ramSeraph/india_topo_maps/releases/download/5k-cmpdi-georef/bounds.geojson) · [Rebuild instructions](5k/cmpdi/)
 
 ## Using the Data
 
 ### Downloading PMTiles as MBTiles
-The Indian Atlas, OSM and NHP mosaics are split across several PMTiles files. The following commands download and combine each mosaic into one MBTiles file.
+The Indian Atlas, OSM, NHP and CMPDI mosaics are split across several PMTiles files. The following commands download and combine each mosaic into one MBTiles file.
 
 ```bash
 # Install uv
@@ -85,6 +87,9 @@ uvx --from pmtiles-mosaic download-mosaic -u https://github.com/ramSeraph/india_
 
 # Download 25k NHP
 uvx --from pmtiles-mosaic download-mosaic -u https://github.com/ramSeraph/india_topo_maps/releases/download/25k-nhp-pmtiles/SOI-NHP-25k.mosaic.json -o soi_nhp_25k.mbtiles
+
+# Download 5k CMPDI
+uvx --from pmtiles-mosaic download-mosaic -u https://github.com/ramSeraph/india_topo_maps/releases/download/5k-cmpdi-pmtiles/CMPDI-5k-masked.mosaic.json -o cmpdi_5k.mbtiles
 ```
 
 The CZMP mosaic is distributed as a [single PMTiles archive](https://github.com/ramSeraph/india_topo_maps/releases/download/25k-czmp-pmtiles/CZMP-25k.pmtiles).
@@ -95,6 +100,7 @@ The CZMP mosaic is distributed as a [single PMTiles archive](https://github.com/
 - **50k OSM**: `https://indianopenmaps.com/soi/osm/{z}/{x}/{y}.webp`
 - **25k NHP**: `https://indianopenmaps.com/soi/25k/nhp/{z}/{x}/{y}.webp`
 - **25k CZMP**: `https://indianopenmaps.com/czmp/25k/ncscm/{z}/{x}/{y}.webp`
+- **5k CMPDI** `https://indianopenmaps.com/soi/5k/cmpdi/{z}/{x}/{y}.webp`
 
 ### Using with JOSM
 The tile URLs can be used with JOSM after installing:

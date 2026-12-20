@@ -1,0 +1,13 @@
+# Published build: Linux arm64, Python 3.12.3, GDAL 3.8.4 and Tesseract 5.3.4.
+GDAL==3.8.4
+gh-release-tools==0.1.15
+mercantile==1.2.1
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+Pillow==13.0.0
+pmtiles==3.4.1
+pmtiles-mosaic==0.2.0
+PyMuPDF==2.1
+pyproj==3.8.0
+shapely==2.2.0
+topo-map-processor[parse]==0.1.26
