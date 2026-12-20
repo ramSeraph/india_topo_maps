@@ -81,7 +81,15 @@ jobs:
             SOI-data-ua-raw-v3-${{ github.run_number }}-
             SOI-data-ua-raw-v3-
 
-      # scrape things
+      - name: Prepare SOI CA bundle
+        run: |
+          # SOI omits its Sectigo R36 intermediate (https://crt.sh/?id=4267304690).
+          intermediate=.github/certs/SectigoPublicServerAuthenticationCADVR36.pem
+          bundle="$RUNNER_TEMP/soi-ca-bundle.pem"
+          uv run --no-project --with certifi python -m certifi --contents > "$bundle"
+          openssl verify -CAfile "$bundle" "$intermediate"
+          cat "$intermediate" >> "$bundle"
+
       - name: Download SOI data
         run: |
           cd 50k/osm
@@ -94,6 +102,7 @@ jobs:
           rm listing_files.csv
 
           proxy_url="http://${{ secrets.PROXY_AUTH }}@${{ secrets.PROXY_IP_ADDRESS }}:8080"
+          REQUESTS_CA_BUNDLE="$RUNNER_TEMP/soi-ca-bundle.pem" \
           PROXY_URL="$proxy_url" PB_TOKEN="${{ secrets.PB_TOKEN }}" uv run scrape_unavailable.py -p -r 25
         timeout-minutes: 180
 
