@@ -4,13 +4,13 @@ Collection of topographic maps of India from various sources, organized by scale
 
 **Website**: [https://ramseraph.github.io/india_topo_maps/](https://ramseraph.github.io/india_topo_maps/)
 
-## Indian Atlas (1827–1906, 1:253k) — East India Company / Survey of India
+## Indian Atlas (1827–1924, 1:253k) — East India Company / Survey of India
 
-The East India Company commissioned the Indian Atlas, and the Survey of India continued the series. Sheets were published from 1827 to 1906 at four miles to the inch (1:253,440). [Series history](https://zenodo.org/records/19431985)
+The East India Company commissioned the Indian Atlas, and the Survey of India continued the series. The scale is four miles to the inch (1:253,440). [Series history](https://zenodo.org/records/19431985)
 
-The collection contains 402 dated editions spanning 1827–1904 and six undated editions. [Originals manifest](https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-orig/253k-indian-atlas-orig-manifest.csv)
+The collection contains 998 georeferenced editions from 936 scans. The 953 dated editions include recorded additions through 1924. The other 45 are undated. [Originals manifest](https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-orig/253k-indian-atlas-orig-manifest.csv) · [COG manifest](https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-georef/253k-indian-atlas-georef-manifest.csv)
 
-The mosaic combines 261 editions across 121 sheet IDs. Seven full sheets and one NE quarter sheet fill gaps beneath the 253 primary editions.
+The mosaic combines 308 editions across 124 sheet IDs. Beneath the 283 primary editions, 23 full sheets and two quarters (008 NE and 066 NW) fill gaps in coverage.
 
   - [Demo/Compare](https://ramseraph.github.io/india_topo_maps/253k/indian_atlas/compare/)
   - [Browse Individual Sheets (STAC)](https://indianopenmaps.com/stac-viewer?collection=indian-atlas-253k)

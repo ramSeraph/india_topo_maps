@@ -1,8 +1,8 @@
-# Indian Atlas (1827–1906, 1:253k) — East India Company / Survey of India
+# Indian Atlas (1827–1924, 1:253k) — East India Company / Survey of India
 
-The East India Company commissioned the Indian Atlas, and the Survey of India continued the series. Sheets were published from 1827 to 1906 at four miles to the inch (1:253,440). [Series history](https://zenodo.org/records/19431985)
+The East India Company commissioned the Indian Atlas, and the Survey of India continued the series. The scale is four miles to the inch (1:253,440). [Series history](https://zenodo.org/records/19431985)
 
-The collection contains 402 dated editions spanning 1827–1904 and six undated editions. [Originals manifest](https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-orig/253k-indian-atlas-orig-manifest.csv)
+The collection contains 998 georeferenced editions from 936 scans. The 953 dated editions include recorded additions through 1924. The other 45 are undated. [Originals manifest](https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-orig/253k-indian-atlas-orig-manifest.csv) · [COG manifest](https://github.com/ramSeraph/india_topo_maps/releases/download/253k-indian-atlas-georef/253k-indian-atlas-georef-manifest.csv)
 
 The automatic workflow measures the engraved grid on an intact Atlas scan, places it in the Walker sheet lattice and renders a 25 m EPSG:3857 Cloud Optimized GeoTIFF with an alpha channel. [Compare the mosaic with a modern map](https://ramseraph.github.io/india_topo_maps/253k/indian_atlas/compare/) or [download the georeferenced editions](https://github.com/ramSeraph/india_topo_maps/releases/tag/253k-indian-atlas-georef).
 
